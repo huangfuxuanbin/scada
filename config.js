@@ -4,9 +4,11 @@
  *
  * supabaseUrl:     Supabase 控制台 → Project Settings → Data API → Project URL
  * supabaseAnonKey: Supabase 控制台 → Project Settings → API Keys → anon / publishable key
+ * refreshSeconds:  页面自动重新读取 Supabase 的间隔（秒），最小 5 秒，默认 10 秒
  */
 window.ESD_CONFIG = {
   supabaseUrl: 'https://hjurpjdgczpsbtixafji.supabase.co',
   supabaseAnonKey: 'sb_publishable_VuDiXpZSlx-dWIOkXNtvzA_Pm2e0eeH',
-  table: 'esd_monitors'
+  table: 'esd_monitors',
+  refreshSeconds: 10
 };
