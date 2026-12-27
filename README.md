@@ -47,4 +47,6 @@ python3 -m http.server 8080
 2. 把项目的 Project URL 和 anon / publishable key 填入 `config.js`（不要填 service_role key）。
 3. 刷新页面，页脚右侧显示「数据来源：Supabase」即表示已改为实时读取。
 
+页面打开后每 `refreshSeconds` 秒（默认 10 秒，可在 `config.js` 中调整，最小 5 秒）自动重新读取一次 Supabase，只有数据发生变化时才重新渲染看板；切回该标签页或网络恢复时会立即刷新。若某次刷新失败，会继续显示上一次成功读取的数据，并在页脚提示「Supabase 刷新失败，显示上次数据」。
+
 未配置 Supabase 或读取失败时，页面自动回退到 `app.js` 内置的演示数据，页脚显示「本地演示数据」，方便离线查看。`uploads/` 为参考截图目录，已加入 `.gitignore`，不会提交到仓库。
