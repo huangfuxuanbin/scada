@@ -67,8 +67,7 @@
     { x: 1262, type: 'aoi-yellow' },
     { x: 1348, type: 'aoi-grey' },
     { x: 1396, type: 'cabinet', w: 50, h: 65 },
-    // 与前一机柜保持间距的独立人工工位，带人形图识
-    { x: 1482, type: 'workstation' }
+    // 与前一机柜保持间距的独立人工工位，带人形图识\n    { x: 1482, type: 'workstation' }
   ];
 
   /*
@@ -261,6 +260,9 @@
   const DATA_CONFIG = window.ESD_CONFIG || {};
   const DATA_SLOTS = ['main', 'top', 'rear', 'extra'];
   const LINE_COUNT = FALLBACK_ROWS.length;
+  const REFRESH_SECONDS = Math.max(5, Number(DATA_CONFIG.refreshSeconds) || 10);
+  let lastSignature = '';
+  let currentSource = 'fallback';
 
   // Flatten the embedded fallback data into the same row shape the Supabase table returns.
   function fallbackMonitorList() {
@@ -334,11 +336,39 @@
     if (!dataSource) return;
     if (source === 'supabase') {
       dataSource.textContent = '数据来源：Supabase';
-      dataSource.title = '监测点数据实时读取自 Supabase 表';
+      dataSource.title = `监测点数据每 ${REFRESH_SECONDS} 秒从 Supabase 自动刷新`;
     } else {
       dataSource.textContent = '本地演示数据';
       dataSource.title = reason ? `未启用 Supabase 数据：${reason}` : '使用内置演示数据';
     }
+  }
+
+  // Rebuild the board only when the data actually changed, so the screen does not flicker while polling.
+  function applyMonitorList(list, source, reason) {
+    const signature = JSON.stringify(list);
+    // Keep the last Supabase snapshot if a refresh fails temporarily (e.g. network blip).
+    if (source === 'fallback' && currentSource === 'supabase' && lastSignature) {
+      if (dataSource) {
+        dataSource.textContent = 'Supabase 刷新失败，显示上次数据';
+        dataSource.title = reason ? `刷新失败：${reason}` : '刷新失败，稍后自动重试';
+      }
+      return;
+    }
+    currentSource = source;
+    showDataSource(source, reason);
+    if (signature === lastSignature) return;
+    lastSignature = signature;
+
+    hideTooltip();
+    allMonitors.length = 0;
+    board.replaceChildren();
+    legend.replaceChildren();
+
+    const { rows, extras } = groupMonitors(list);
+    buildBoard(rows, extras);
+    buildLegend();
+    if (activeFilter) applyFilterStyles();
+    fitStage();
   }
 
   function stationFor(x, rowIndex) {
@@ -495,10 +525,7 @@
     });
   }
 
-  function toggleFilter(status) {
-    activeFilter = activeFilter === status ? null : status;
-    hideTooltip();
-
+  function applyFilterStyles() {
     document.querySelectorAll('.legend-item').forEach((item) => {
       const isActive = item.dataset.filter === activeFilter;
       item.classList.toggle('is-active', isActive);
@@ -509,6 +536,12 @@
     allMonitors.forEach((monitor) => {
       monitor.classList.toggle('is-dim', Boolean(activeFilter) && monitor.dataset.status !== activeFilter);
     });
+  }
+
+  function toggleFilter(status) {
+    activeFilter = activeFilter === status ? null : status;
+    hideTooltip();
+    applyFilterStyles();
   }
 
   function showTooltip(monitor) {
@@ -574,14 +607,26 @@
     window.setInterval(tick, 1000);
   }
 
+  let refreshing = false;
+  async function refresh() {
+    if (refreshing || document.hidden) return;
+    refreshing = true;
+    try {
+      const { list, source, reason } = await loadMonitorList();
+      applyMonitorList(list, source, reason);
+    } finally {
+      refreshing = false;
+    }
+  }
+
   async function start() {
-    const { list, source, reason } = await loadMonitorList();
-    const { rows, extras } = groupMonitors(list);
-    buildBoard(rows, extras);
-    buildLegend();
-    fitStage();
+    await refresh();
     startClock();
-    showDataSource(source, reason);
+    window.setInterval(refresh, REFRESH_SECONDS * 1000);
+    // Refresh immediately when the screen wakes up, regains focus or the network comes back.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    window.addEventListener('focus', refresh);
+    window.addEventListener('online', refresh);
   }
 
   window.addEventListener('resize', fitStage);
