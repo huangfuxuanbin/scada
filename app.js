@@ -72,11 +72,13 @@
   ];
 
   /*
-   * Monitor data keeps the photographed board's numbering and readings.
+   * Fallback monitor data keeps the photographed board's numbering and readings.
+   * At runtime the same shape is loaded from Supabase (table esd_monitors, see config.js);
+   * this copy is only used when Supabase is not configured or cannot be reached.
    * slot: "main" sits below the machine; "top" is an auxiliary head mounted near the line.
    * extra monitors are part of the 117-point count but fall outside the photographed crop.
    */
-  const ROWS = [
+  const FALLBACK_ROWS = [
     {
       equipment: COMMON_EQUIPMENT,
       monitors: [
@@ -249,11 +251,95 @@
   const stage = document.getElementById('stage');
   const totalCount = document.getElementById('total-count');
   const clock = document.getElementById('clock');
+  const dataSource = document.getElementById('data-source');
 
   const allMonitors = [];
   let activeFilter = null;
   let scale = 1;
   let activeMonitor = null;
+
+  const DATA_CONFIG = window.ESD_CONFIG || {};
+  const DATA_SLOTS = ['main', 'top', 'rear', 'extra'];
+  const LINE_COUNT = FALLBACK_ROWS.length;
+
+  // Flatten the embedded fallback data into the same row shape the Supabase table returns.
+  function fallbackMonitorList() {
+    const list = [];
+    FALLBACK_ROWS.forEach((row, line) => {
+      row.monitors.forEach(([code, x, slot, status, value]) => {
+        list.push([code, line, slot, x, status, value, 0]);
+      });
+    });
+    EXTRA_POINTS.forEach(([code, line, status, value], order) => {
+      list.push([code, line, 'extra', null, status, value, order]);
+    });
+    return list;
+  }
+
+  function normalizeMonitor(row) {
+    const code = typeof row.code === 'string' ? row.code.trim() : '';
+    const line = Number(row.line);
+    const slot = row.slot;
+    const status = row.status;
+    const value = typeof row.resistance === 'string' ? row.resistance.trim() : '';
+    const x = row.x === null || row.x === undefined ? null : Number(row.x);
+    if (!code || !Number.isInteger(line) || line < 0 || line >= LINE_COUNT) return null;
+    if (!DATA_SLOTS.includes(slot) || !STATUS[status] || !value) return null;
+    if (slot !== 'extra' && !Number.isFinite(x)) return null;
+    return [code, line, slot, slot === 'extra' ? null : x, status, value, Number(row.sort) || 0];
+  }
+
+  async function loadMonitorList() {
+    const url = String(DATA_CONFIG.supabaseUrl || '').replace(/\/+$/, '');
+    const key = String(DATA_CONFIG.supabaseAnonKey || '');
+    if (!url || !key) return { list: fallbackMonitorList(), source: 'fallback', reason: '未配置 Supabase' };
+
+    const table = String(DATA_CONFIG.table || 'esd_monitors');
+    const fields = 'code,line,slot,x,status,resistance,sort';
+    const endpoint = `${url}/rest/v1/${encodeURIComponent(table)}?select=${fields}&order=line.asc,sort.asc,id.asc`;
+    try {
+      const response = await fetch(endpoint, {
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
+        cache: 'no-store'
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const rows = await response.json();
+      const list = Array.isArray(rows) ? rows.map(normalizeMonitor).filter(Boolean) : [];
+      if (!list.length) throw new Error('表中没有可用的监测点数据');
+      return { list, source: 'supabase' };
+    } catch (error) {
+      console.warn('[ESD] Supabase 数据读取失败，改用本地演示数据：', error);
+      return { list: fallbackMonitorList(), source: 'fallback', reason: error.message };
+    }
+  }
+
+  // Group flat monitor rows back into the per-line structure the renderer expects.
+  function groupMonitors(list) {
+    const rows = FALLBACK_ROWS.map((row) => ({
+      equipment: row.equipment,
+      hideRegions: row.hideRegions,
+      monitors: []
+    }));
+    const extras = [];
+    list.forEach(([code, line, slot, x, status, value, sort]) => {
+      if (slot === 'extra') extras.push({ code, line, status, value, sort });
+      else rows[line].monitors.push([code, x, slot, status, value]);
+    });
+    rows.forEach((row) => row.monitors.sort((a, b) => a[1] - b[1]));
+    extras.sort((a, b) => a.sort - b.sort || a.code.localeCompare(b.code));
+    return { rows, extras };
+  }
+
+  function showDataSource(source, reason) {
+    if (!dataSource) return;
+    if (source === 'supabase') {
+      dataSource.textContent = '数据来源：Supabase';
+      dataSource.title = '监测点数据实时读取自 Supabase 表';
+    } else {
+      dataSource.textContent = '本地演示数据';
+      dataSource.title = reason ? `未启用 Supabase 数据：${reason}` : '使用内置演示数据';
+    }
+  }
 
   function stationFor(x, rowIndex) {
     if (x < 215) return '印刷';
@@ -355,14 +441,14 @@
     allMonitors.push(button);
   }
 
-  function renderExtraPoints() {
-    EXTRA_POINTS.forEach(([id, rowIndex, status, value], index) => {
+  function renderExtraPoints(extras) {
+    extras.forEach(({ code, line, status, value }, index) => {
       const button = make('button', 'monitor is-extra');
       button.type = 'button';
-      button.dataset.id = id;
+      button.dataset.id = code;
       button.dataset.status = status;
       button.dataset.value = value;
-      button.dataset.line = ROW_NAMES[rowIndex];
+      button.dataset.line = ROW_NAMES[line];
       button.dataset.station = '画面外监测点';
       button.dataset.slot = '系统已配置';
       button.style.left = `${-100 - index * 20}px`;
@@ -372,14 +458,14 @@
     });
   }
 
-  function buildBoard() {
-    ROWS.forEach((row, rowIndex) => {
+  function buildBoard(rows, extras) {
+    rows.forEach((row, rowIndex) => {
       const rowTop = ROW_TOPS[rowIndex];
       renderEquipment(row, rowIndex, rowTop);
       renderRegions(row, rowIndex, rowTop);
       row.monitors.forEach((monitor) => renderMonitor(monitor, row, rowIndex, rowTop));
     });
-    renderExtraPoints();
+    renderExtraPoints(extras);
   }
 
   function buildLegend() {
@@ -488,10 +574,15 @@
     window.setInterval(tick, 1000);
   }
 
-  buildBoard();
-  buildLegend();
-  fitStage();
-  startClock();
+  async function start() {
+    const { list, source, reason } = await loadMonitorList();
+    const { rows, extras } = groupMonitors(list);
+    buildBoard(rows, extras);
+    buildLegend();
+    fitStage();
+    startClock();
+    showDataSource(source, reason);
+  }
 
   window.addEventListener('resize', fitStage);
   window.addEventListener('orientationchange', () => window.setTimeout(fitStage, 80));
@@ -501,4 +592,6 @@
   document.addEventListener('pointerdown', (event) => {
     if (!event.target.closest('.monitor') && !event.target.closest('.legend-item')) hideTooltip();
   });
+
+  start();
 })();
