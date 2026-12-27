@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#061743">
+  <title>XXXX工厂ESD可视化监控管理系统</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Shared vector artwork: every machine and ESD monitor is drawn locally, no image assets. -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="g-white" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7fcfc"/><stop offset=".5" stop-color="#dbe8eb"/><stop offset="1" stop-color="#aebfc7"/>
+      </linearGradient>
+      <linearGradient id="g-metal" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#c7d4da"/><stop offset="1" stop-color="#8fa2ae"/>
+      </linearGradient>
+      <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8ee9ff"/><stop offset=".5" stop-color="#34bde9"/><stop offset="1" stop-color="#1e9ed4"/>
+      </linearGradient>
+      <linearGradient id="g-green" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#35e172"/><stop offset=".55" stop-color="#10bd57"/><stop offset="1" stop-color="#079844"/>
+      </linearGradient>
+      <linearGradient id="g-glass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d8edff"/><stop offset=".55" stop-color="#9cc7ee"/><stop offset="1" stop-color="#7b93d8"/>
+      </linearGradient>
+      <linearGradient id="g-lav" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#e3e8ff"/><stop offset=".55" stop-color="#c1c9ec"/><stop offset="1" stop-color="#8894bd"/>
+      </linearGradient>
+      <linearGradient id="g-lav2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#b8c1f1"/><stop offset="1" stop-color="#8c99d8"/>
+      </linearGradient>
+      <linearGradient id="g-yellow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f4fa68"/><stop offset="1" stop-color="#bfd622"/>
+      </linearGradient>
+      <linearGradient id="g-node-g" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2bd06b"/><stop offset="1" stop-color="#04983f"/>
+      </linearGradient>
+      <linearGradient id="g-node-o" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ffad4d"/><stop offset="1" stop-color="#ed6d14"/>
+      </linearGradient>
+      <linearGradient id="g-node-r" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fa5557"/><stop offset="1" stop-color="#c7162c"/>
+      </linearGradient>
+      <linearGradient id="g-node-x" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#9aa7c0"/><stop offset="1" stop-color="#65728f"/>
+      </linearGradient>
+      <filter id="softShadow" x="-20%" y="-20%" width="140%" height="150%">
+        <feDropShadow dx="0" dy="4" stdDeviation="3" flood-color="#020b24" flood-opacity=".35"/>
+      </filter>
+      <radialGradient id="g-beacon" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#c8ffd5" stop-opacity=".95"/>
+        <stop offset=".3" stop-color="#43ef79" stop-opacity=".78"/>
+        <stop offset=".68" stop-color="#1cc957" stop-opacity=".26"/>
+        <stop offset="1" stop-color="#15b84c" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+
+    <!-- 印刷机（小型） -->
+    <symbol id="ico-printer" viewBox="0 0 100 112">
+      <ellipse cx="52" cy="108" rx="44" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="20" y="13" width="5" height="22" rx="2" fill="#6d8290"/>
+      <circle cx="22.5" cy="11" r="3" fill="#ff5f58"/><circle cx="22.5" cy="20" r="3" fill="#f4c744"/><circle cx="22.5" cy="29" r="3" fill="#4fe17c"/>
+      <rect x="20" y="31" width="68" height="77" rx="3" fill="url(#g-white)" stroke="#64798a" stroke-width="1.5"/>
+      <rect x="18" y="28" width="72" height="12" rx="3" fill="#aabcc5" stroke="#64798a"/>
+      <rect x="28" y="33" width="48" height="5" rx="2" fill="#e9f4f5"/>
+      <rect x="29" y="45" width="50" height="23" rx="3" fill="#c6d5da" stroke="#7e919f"/>
+      <circle cx="35" cy="51" r="2" fill="#4b6676"/><circle cx="65" cy="51" r="2" fill="#4b6676"/>
+      <rect x="36" y="55" width="10" height="5" rx="1" fill="#7e929d"/><rect x="52" y="55" width="18" height="4" rx="2" fill="#e9f3f4"/>
+      <rect x="29" y="74" width="50" height="27" rx="2" fill="#d5e3e5" stroke="#7e919f"/>
+      <rect x="36" y="80" width="36" height="15" rx="2" fill="#c4d5d9" stroke="#8ea1ad"/>
+      <rect x="46" y="84" width="15" height="5" rx="2.5" fill="#273d4d"/>
+      <rect x="18" y="104" width="72" height="5" rx="2" fill="#657b8e"/>
+    </symbol>
+
+    <!-- 印刷机（大型） -->
+    <symbol id="ico-printer-big" viewBox="0 0 120 112">
+      <ellipse cx="60" cy="108" rx="53" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="8" y="13" width="5" height="27" rx="2" fill="#6d8290"/>
+      <circle cx="10.5" cy="11" r="3" fill="#ff5f58"/><circle cx="10.5" cy="20" r="3" fill="#f4c744"/><circle cx="10.5" cy="29" r="3" fill="#4fe17c"/>
+      <rect x="20" y="22" width="90" height="30" rx="3" fill="url(#g-white)" stroke="#64798a" stroke-width="1.5"/>
+      <rect x="28" y="17" width="58" height="10" rx="3" fill="#dbe7ea" stroke="#7b909d"/>
+      <rect x="34" y="27" width="62" height="14" rx="2" fill="#c5d6dc" stroke="#879aa7"/>
+      <rect x="40" y="38" width="50" height="5" rx="2" fill="#eef6f7"/>
+      <rect x="100" y="24" width="12" height="46" rx="2" fill="#a9bcc6" stroke="#6d8292"/>
+      <rect x="16" y="50" width="98" height="56" rx="3" fill="url(#g-white)" stroke="#64798a" stroke-width="1.5"/>
+      <rect x="13" y="50" width="104" height="8" rx="2" fill="#9fb3bd" stroke="#6d8292"/>
+      <rect x="22" y="61" width="40" height="37" rx="2" fill="#d3e1e4" stroke="#8296a4"/>
+      <rect x="66" y="61" width="40" height="37" rx="2" fill="#d3e1e4" stroke="#8296a4"/>
+      <rect x="34" y="68" width="16" height="5" rx="2.5" fill="#334958"/><rect x="78" y="68" width="16" height="5" rx="2.5" fill="#334958"/>
+      <rect x="20" y="103" width="90" height="5" rx="2" fill="#657b8e"/>
+    </symbol>
+
+    <!-- 锡膏检查机 SPI -->
+    <symbol id="ico-spi" viewBox="0 0 140 112">
+      <ellipse cx="72" cy="108" rx="60" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="5" y="14" width="5" height="25" rx="2" fill="#6d8290"/>
+      <circle cx="7.5" cy="12" r="3" fill="#ff5f58"/><circle cx="7.5" cy="21" r="3" fill="#f4c744"/><circle cx="7.5" cy="30" r="3" fill="#4fe17c"/>
+      <rect x="18" y="11" width="110" height="13" rx="4" fill="#95a8d7" stroke="#53638e" stroke-width="1.5"/>
+      <rect x="20" y="23" width="106" height="44" rx="3" fill="url(#g-glass)" stroke="#506185" stroke-width="1.5"/>
+      <rect x="20" y="24" width="106" height="7" fill="#2a3861" opacity=".8"/>
+      <rect x="28" y="35" width="60" height="5" rx="2" fill="#f0d76e"/><rect x="34" y="43" width="48" height="12" rx="2" fill="#c7dcf0" stroke="#6d87b8"/>
+      <rect x="98" y="35" width="18" height="20" rx="2" fill="#d9e8fa" stroke="#5a6f9e"/>
+      <circle cx="30" cy="44" r="5" fill="none" stroke="#546697" stroke-width="2"/><circle cx="30" cy="44" r="2" fill="#546697"/>
+      <rect x="60" y="52" width="38" height="4" rx="2" fill="#ebe0a2"/>
+      <rect x="22" y="67" width="102" height="40" rx="3" fill="url(#g-white)" stroke="#5e7190" stroke-width="1.5"/>
+      <rect x="18" y="64" width="110" height="8" rx="2" fill="#a8b8d9" stroke="#5e7190"/>
+      <rect x="30" y="75" width="39" height="25" rx="2" fill="#bfcfe8" stroke="#768aab"/>
+      <rect x="77" y="75" width="39" height="25" rx="2" fill="#bfcfe8" stroke="#768aab"/>
+      <rect x="46" y="84" width="8" height="3" rx="1.5" fill="#344a60"/><rect x="92" y="84" width="8" height="3" rx="1.5" fill="#344a60"/>
+      <rect x="20" y="103" width="106" height="5" rx="2" fill="#5d728e"/>
+    </symbol>
+
+    <!-- 上下板 / ESD 接地机 -->
+    <symbol id="ico-loader" viewBox="0 0 100 112">
+      <ellipse cx="54" cy="108" rx="43" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="5" y="12" width="5" height="30" rx="2" fill="#6d8290"/>
+      <circle cx="7.5" cy="10" r="3" fill="#ff5f58"/><circle cx="7.5" cy="19" r="3" fill="#f4c744"/><circle cx="7.5" cy="28" r="3" fill="#4fe17c"/>
+      <!-- 有人工位标识：只保留一个蓝色人形剪影 -->
+      <g class="operator-icon" stroke="#0b4f91" stroke-width="1.5" stroke-linejoin="round">
+        <circle cx="49" cy="8.5" r="6.8" fill="#56cbff"/>
+        <path d="M34 29c0-9 6.5-14.5 15-14.5S64 20 64 29z" fill="#56cbff"/>
+      </g>
+      <rect x="15" y="23" width="78" height="34" rx="5" fill="url(#g-green)" stroke="#067b37" stroke-width="1.5"/>
+      <rect x="20" y="26" width="68" height="5" rx="2.5" fill="#8cf5ae" opacity=".55"/>
+      <rect x="25" y="45" width="58" height="10" rx="2" fill="#0c2c28"/>
+      <rect x="29" y="48" width="50" height="3" rx="1.5" fill="#c8dc58"/>
+      <rect x="23" y="58" width="62" height="48" rx="2" fill="url(#g-white)" stroke="#5d7385" stroke-width="1.5"/>
+      <rect x="20" y="55" width="68" height="7" rx="2" fill="#a8bbc6" stroke="#5d7385"/>
+      <rect x="31" y="68" width="46" height="30" rx="2" fill="#d0e0e3" stroke="#8297a4"/>
+      <rect x="66" y="80" width="4" height="8" rx="2" fill="#405563"/>
+      <rect x="22" y="103" width="64" height="5" rx="2" fill="#61788c"/>
+    </symbol>
+
+    <!-- 贴片机 -->
+    <symbol id="ico-mounter" viewBox="0 0 80 112">
+      <ellipse cx="40" cy="108" rx="34" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="37" y="3" width="5" height="12" rx="2" fill="#6d8290"/>
+      <circle cx="39.5" cy="5" r="3" fill="#4fe17c"/>
+      <rect x="8" y="14" width="64" height="92" rx="5" fill="url(#g-white)" stroke="#5c7287" stroke-width="1.6"/>
+      <rect x="13" y="11" width="54" height="8" rx="4" fill="#a2b7c3" stroke="#5c7287"/>
+      <rect x="13" y="19" width="54" height="24" rx="3" fill="url(#g-screen)" stroke="#2b83ad" stroke-width="1.4"/>
+      <path d="M17 23h24l-8 8H17z" fill="#d9f7ff" opacity=".45"/>
+      <rect x="13" y="45" width="54" height="11" rx="2" fill="#5e7890"/>
+      <circle cx="22" cy="50.5" r="3" fill="#ff5353"/><circle cx="32" cy="50.5" r="3" fill="#54dd7e"/>
+      <rect x="45" y="48" width="17" height="5" rx="1.5" fill="#bfe3c5"/>
+      <rect x="14" y="59" width="52" height="27" rx="2" fill="#d7e5e8" stroke="#738998"/>
+      <g stroke="#40566a" stroke-width="3">
+        <path d="M19 63v19M25 63v19M31 63v19M37 63v19M43 63v19M49 63v19M55 63v19M61 63v19"/>
+      </g>
+      <rect x="10" y="88" width="60" height="9" rx="2" fill="#9fb4c0" stroke="#5c7287"/>
+      <g stroke="#7c929f" stroke-width="2"><path d="M16 101h48M16 104h48"/></g>
+      <rect x="8" y="104" width="64" height="4" rx="1.5" fill="#596e82"/>
+    </symbol>
+
+    <!-- 双视窗立式机 -->
+    <symbol id="ico-tower" viewBox="0 0 64 112">
+      <ellipse cx="32" cy="108" rx="27" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="29" y="5" width="4" height="12" rx="2" fill="#6d8290"/><circle cx="31" cy="6" r="2.5" fill="#4fe17c"/>
+      <rect x="9" y="16" width="46" height="13" rx="3" fill="#e7f1f3" stroke="#63798a" stroke-width="1.4"/>
+      <rect x="7" y="27" width="50" height="80" rx="4" fill="url(#g-white)" stroke="#5c7287" stroke-width="1.5"/>
+      <rect x="13" y="32" width="38" height="27" rx="3" fill="url(#g-green)" stroke="#0a803e"/>
+      <rect x="13" y="63" width="38" height="9" rx="2" fill="#e8eef2" stroke="#8a9cab"/>
+      <rect x="16" y="65" width="12" height="5" rx="1" fill="#db3d96"/><rect x="34" y="65" width="12" height="5" rx="1" fill="#db3d96"/>
+      <rect x="13" y="76" width="38" height="23" rx="3" fill="url(#g-green)" stroke="#0a803e"/>
+      <rect x="21" y="101" width="22" height="4" rx="2" fill="#44d572"/>
+      <rect x="8" y="104" width="48" height="4" rx="1.5" fill="#60778b"/>
+    </symbol>
+
+    <!-- 回流焊 -->
+    <symbol id="ico-reflow" viewBox="0 0 270 108">
+      <ellipse cx="132" cy="102" rx="120" ry="6" fill="#020b26" opacity=".3"/>
+      <rect x="253" y="8" width="4" height="28" rx="2" fill="#788b9d"/><circle cx="255" cy="8" r="3" fill="#4fe17c"/>
+      <rect x="16" y="57" width="236" height="31" rx="5" fill="url(#g-lav)" stroke="#5d6a92" stroke-width="1.8"/>
+      <rect x="9" y="25" width="224" height="36" rx="5" fill="url(#g-lav2)" stroke="#586594" stroke-width="1.8"/>
+      <rect x="18" y="30" width="68" height="24" rx="3" fill="#c8d0fb" stroke="#6875aa"/>
+      <rect x="92" y="30" width="64" height="24" rx="3" fill="#c8d0fb" stroke="#6875aa"/>
+      <rect x="162" y="30" width="62" height="24" rx="3" fill="#c8d0fb" stroke="#6875aa"/>
+      <path d="M23 34h26l-12 10H23zM97 34h24l-11 10H97zM167 34h24l-12 10h-12z" fill="#eef1ff" opacity=".45"/>
+      <rect x="233" y="30" width="24" height="48" rx="3" fill="#e4ecf5" stroke="#586594" stroke-width="1.6"/>
+      <rect x="238" y="38" width="14" height="11" rx="1.5" fill="#7f8ca5"/><circle cx="245" cy="59" r="3" fill="#dd4c58"/><circle cx="245" cy="68" r="3" fill="#4fe17c"/>
+      <rect x="20" y="62" width="212" height="6" rx="2" fill="#f3f6ff" opacity=".65"/>
+      <rect x="178" y="47" width="26" height="16" rx="2" fill="#4c6ce9" stroke="#dbe5ff" stroke-width="1.6"/>
+      <path d="M191 63v10M183 74h16" stroke="#38466d" stroke-width="2.5"/>
+      <rect x="26" y="88" width="10" height="11" rx="2" fill="#697891"/><rect x="232" y="88" width="12" height="11" rx="2" fill="#697891"/>
+      <rect x="18" y="84" width="232" height="4" rx="2" fill="#a4b1ce"/>
+    </symbol>
+
+    <!-- AOI 上板/检测组合机 -->
+    <symbol id="ico-aoi-yellow" viewBox="0 0 120 112">
+      <ellipse cx="62" cy="107" rx="53" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="86" y="7" width="4" height="25" rx="2" fill="#788b9d"/><circle cx="88" cy="7" r="3" fill="#4fe17c"/>
+      <rect x="8" y="64" width="30" height="41" rx="2" fill="url(#g-yellow)" stroke="#8c9e18"/>
+      <rect x="40" y="43" width="32" height="62" rx="3" fill="url(#g-yellow)" stroke="#8c9e18" stroke-width="1.5"/>
+      <rect x="46" y="54" width="20" height="38" rx="3" fill="#aef060" stroke="#52a927"/>
+      <rect x="36" y="22" width="40" height="22" rx="3" fill="url(#g-white)" stroke="#63798a"/>
+      <rect x="43" y="27" width="26" height="10" rx="2" fill="#8b9bab"/>
+      <rect x="70" y="60" width="28" height="9" rx="2" fill="#e8d83a" stroke="#8f8116"/>
+      <path d="M78 64.5h2M86 64.5h2M94 64.5h2" stroke="#7c6e15" stroke-width="2"/>
+      <rect x="40" y="98" width="32" height="5" rx="2" fill="#5c6f86"/>
+      <rect x="8" y="101" width="30" height="4" rx="1.5" fill="#5c6f86"/>
+    </symbol>
+
+    <!-- AOI 检测柜 -->
+    <symbol id="ico-aoi-grey" viewBox="0 0 100 112">
+      <ellipse cx="48" cy="108" rx="41" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="79" y="6" width="4" height="25" rx="2" fill="#788b9d"/><circle cx="81" cy="6" r="3" fill="#4fe17c"/>
+      <rect x="10" y="29" width="70" height="77" rx="3" fill="url(#g-white)" stroke="#5d7287" stroke-width="1.5"/>
+      <rect x="15" y="23" width="60" height="10" rx="2" fill="#bccbd2" stroke="#5d7287"/>
+      <rect x="21" y="37" width="48" height="28" rx="2" fill="#5b6679" stroke="#3d4b60"/>
+      <rect x="27" y="42" width="26" height="6" rx="1" fill="#dce5ee"/><rect x="27" y="52" width="36" height="4" rx="1" fill="#9eacbd"/><circle cx="61" cy="57" r="2" fill="#ef5a58"/>
+      <rect x="21" y="70" width="48" height="12" rx="2" fill="#929fab" stroke="#657483"/>
+      <g fill="#3c4f63"><circle cx="27" cy="76" r="1.8"/><circle cx="34" cy="76" r="1.8"/><circle cx="41" cy="76" r="1.8"/><circle cx="59" cy="76" r="1.8"/></g>
+      <rect x="21" y="87" width="48" height="13" rx="2" fill="#cddbe0" stroke="#7d919e"/>
+      <rect x="10" y="102" width="70" height="5" rx="2" fill="#5f7588"/>
+    </symbol>
+
+    <!-- AOI 风扇/收板机 -->
+    <symbol id="ico-aoi-fan" viewBox="0 0 100 112">
+      <ellipse cx="50" cy="108" rx="43" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="34" y="6" width="4" height="24" rx="2" fill="#788b9d"/><circle cx="36" cy="6" r="3" fill="#4fe17c"/>
+      <rect x="14" y="29" width="44" height="77" rx="3" fill="url(#g-white)" stroke="#5d7287" stroke-width="1.5"/>
+      <rect x="16" y="25" width="40" height="8" rx="2" fill="#b8c8cf" stroke="#5d7287"/>
+      <rect x="33" y="58" width="5" height="9" rx="2.5" fill="#405563"/>
+      <rect x="22" y="100" width="28" height="5" rx="2" fill="#5f7588"/>
+      <path d="M58 46l27-8v52l-27-8z" fill="#c5d2da" stroke="#65798a" stroke-width="1.6"/>
+      <rect x="62" y="49" width="20" height="34" rx="2" fill="#9fadb9" stroke="#5c6f82"/>
+      <g stroke="#e5edf1" stroke-width="2"><path d="M65 54h14M65 59h14M65 64h14M65 69h14M65 74h14M65 79h14"/></g>
+      <rect x="41" y="66" width="18" height="8" rx="2" fill="#b7c6ce" stroke="#65798a"/>
+    </symbol>
+
+    <!-- ESD 货架 -->
+    <symbol id="ico-rack" viewBox="0 0 100 112">
+      <ellipse cx="50" cy="108" rx="43" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="9" y="22" width="7" height="84" rx="2" fill="#a8b7c2" stroke="#536a7e"/><rect x="84" y="22" width="7" height="84" rx="2" fill="#a8b7c2" stroke="#536a7e"/>
+      <rect x="13" y="24" width="74" height="8" rx="2" fill="#d3e0e4" stroke="#536a7e"/>
+      <rect x="13" y="48" width="74" height="7" fill="#566a7e"/><rect x="13" y="74" width="74" height="7" fill="#566a7e"/><rect x="13" y="98" width="74" height="7" fill="#566a7e"/>
+      <g fill="url(#g-green)" stroke="#0b7d3e"><rect x="19" y="35" width="28" height="13" rx="2"/><rect x="52" y="35" width="28" height="13" rx="2"/><rect x="19" y="59" width="28" height="15" rx="2"/><rect x="52" y="59" width="28" height="15" rx="2"/><rect x="19" y="83" width="28" height="15" rx="2"/><rect x="52" y="83" width="28" height="15" rx="2"/></g>
+      <g fill="#92f4b2" opacity=".55"><rect x="23" y="39" width="20" height="3" rx="1.5"/><rect x="56" y="39" width="20" height="3" rx="1.5"/><rect x="23" y="63" width="20" height="3" rx="1.5"/><rect x="56" y="63" width="20" height="3" rx="1.5"/><rect x="23" y="87" width="20" height="3" rx="1.5"/><rect x="56" y="87" width="20" height="3" rx="1.5"/></g>
+    </symbol>
+
+    <!-- 通用白色机柜 -->
+    <symbol id="ico-cabinet" viewBox="0 0 80 104">
+      <ellipse cx="41" cy="100" rx="34" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="10" y="13" width="60" height="86" rx="2" fill="url(#g-white)" stroke="#5e7386" stroke-width="1.6"/>
+      <rect x="6" y="10" width="68" height="8" rx="2" fill="#b6c7d0" stroke="#5e7386"/>
+      <rect x="18" y="26" width="44" height="30" rx="2" fill="#c9d9dd" stroke="#8195a2"/>
+      <rect x="18" y="63" width="44" height="27" rx="2" fill="#d3e2e5" stroke="#8195a2"/>
+      <rect x="52" y="73" width="5" height="9" rx="2" fill="#465c6c"/>
+      <circle cx="40" cy="20" r="1.8" fill="#687f90"/>
+      <rect x="10" y="97" width="60" height="4" rx="1.5" fill="#5e7488"/>
+    </symbol>
+
+    <!-- 带投板口的白色机柜 -->
+    <symbol id="ico-cabinet-slot" viewBox="0 0 80 104">
+      <ellipse cx="41" cy="100" rx="34" ry="5" fill="#020b26" opacity=".3"/>
+      <rect x="10" y="13" width="60" height="86" rx="2" fill="url(#g-white)" stroke="#5e7386" stroke-width="1.6"/>
+      <rect x="6" y="10" width="68" height="8" rx="2" fill="#b6c7d0" stroke="#5e7386"/>
+      <rect x="19" y="24" width="42" height="12" rx="2" fill="#2c4354"/>
+      <rect x="23" y="28" width="34" height="3" rx="1.5" fill="#9fc5d6"/>
+      <rect x="18" y="43" width="44" height="43" rx="2" fill="#cddde1" stroke="#8195a2"/>
+      <rect x="53" y="57" width="5" height="10" rx="2" fill="#465c6c"/>
+      <circle cx="40" cy="18" r="1.8" fill="#687f90"/>
+      <rect x="10" y="97" width="60" height="4" rx="1.5" fill="#5e7488"/>
+    </symbol>
+
+    <!-- 右下角独立人工工位：带状态灯、人形图识显示屏和操作台 -->
+    <symbol id="ico-workstation" viewBox="0 0 120 96">
+      <ellipse cx="60" cy="91" rx="52" ry="4.5" fill="#020b26" opacity=".3"/>
+      <circle cx="58" cy="11" r="16" fill="url(#g-beacon)"/>
+      <circle cx="58" cy="11" r="5" fill="#2bdd66"/>
+      <rect x="9" y="26" width="102" height="61" rx="3" fill="#09264a" stroke="#43b671" stroke-width="1.6"/>
+      <rect x="7" y="23" width="106" height="6" rx="2" fill="#7de29b" stroke="#2c9b5a" stroke-width="1.2"/>
+      <!-- 显示屏内为清晰的人形剪影 -->
+      <rect x="12" y="31" width="48" height="30" rx="2" fill="#0b2f60" stroke="#4b98c9" stroke-width="1.4"/>
+      <rect x="15" y="34" width="42" height="24" rx="2" fill="#176aa8"/>
+      <circle cx="36" cy="41.5" r="5.2" fill="#c8f6ff"/>
+      <path d="M26 55c0-6.2 4-10 10-10s10 3.8 10 10z" fill="#c8f6ff"/>
+      <!-- 工位状态槽 -->
+      <rect x="65" y="36" width="38" height="9" rx="1.5" fill="#0b3f34" stroke="#36a56a"/>
+      <rect x="68" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
+      <rect x="78" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
+      <rect x="88" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
+      <rect x="65" y="50.5" width="38" height="5" rx="1.5" fill="#0b3f34" stroke="#36a56a"/>
+      <rect x="68" y="52" width="32" height="2" rx="1" fill="#38c99b"/>
+      <!-- 操作台面、腿部与踏板 -->
+      <rect x="5" y="61" width="110" height="6" rx="2" fill="#46bf78" stroke="#1f8150" stroke-width="1.2"/>
+      <rect x="12" y="67" width="6" height="20" fill="#6b8790" stroke="#3d5662"/>
+      <rect x="102" y="67" width="6" height="20" fill="#6b8790" stroke="#3d5662"/>
+      <rect x="16" y="77" width="88" height="4" rx="1.5" fill="#4d7d75"/>
+      <rect x="44" y="69" width="32" height="8" rx="1.5" fill="#123b57" stroke="#40aa78"/>
+      <circle cx="60" cy="73" r="2.2" fill="#45e184"/>
+      <rect x="12" y="87" width="96" height="4" rx="1.5" fill="#607a89"/>
+    </symbol>
+
+    <!-- 监测节点：正常 -->
+    <symbol id="node-normal" viewBox="0 0 48 50">
+      <rect x="6" y="8" width="36" height="38" rx="6" fill="url(#g-node-g)" stroke="#9af7ba" stroke-width="1"/>
+      <rect x="12" y="2" width="16" height="10" rx="4" fill="#22bd60" stroke="#9af7ba" stroke-width=".8"/>
+      <rect x="11" y="14" width="26" height="26" rx="5" fill="#056b35" opacity=".42"/>
+      <circle cx="24" cy="27" r="8.6" fill="none" stroke="#fff" stroke-width="5.2" stroke-dasharray="2.7 2.7"/>
+      <circle cx="24" cy="27" r="6.2" fill="#0a9b4a"/>
+      <circle cx="24" cy="27" r="3" fill="none" stroke="#fff" stroke-width="2"/>
+      <path d="M11 27h5M32 27h5M24 15v5M24 34v5" stroke="#fff" stroke-width="1.6"/>
+    </symbol>
+    <!-- 监测节点：待机 -->
+    <symbol id="node-standby" viewBox="0 0 48 50">
+      <rect x="6" y="8" width="36" height="38" rx="6" fill="url(#g-node-o)" stroke="#ffd29a" stroke-width="1"/>
+      <rect x="12" y="2" width="16" height="10" rx="4" fill="#f58a25" stroke="#ffd29a" stroke-width=".8"/>
+      <rect x="11" y="14" width="26" height="26" rx="5" fill="#9e4209" opacity=".35"/>
+      <path d="M12 28a12 12 0 1 1 3.5 8.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M11 23l1.5 5.5 5-1.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="26" y="32" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" font-weight="800" fill="#fff">MΩ</text>
+    </symbol>
+    <!-- 监测节点：异常 -->
+    <symbol id="node-abnormal" viewBox="0 0 48 50">
+      <rect x="6" y="8" width="36" height="38" rx="6" fill="url(#g-node-r)" stroke="#ffb3b3" stroke-width="1"/>
+      <rect x="12" y="2" width="16" height="10" rx="4" fill="#e6363c" stroke="#ffb3b3" stroke-width=".8"/>
+      <rect x="11" y="14" width="26" height="26" rx="5" fill="#790d1a" opacity=".42"/>
+      <rect x="15" y="19" width="18" height="5" rx="1.5" fill="#fff" opacity=".92"/>
+      <path d="M24 26v9M17 30h14M19.5 34h9M22 37.5h4" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M33 18l-4 7h4l-2 6 6-8h-4z" fill="#ffe26a"/>
+    </symbol>
+    <!-- 监测节点：离线 -->
+    <symbol id="node-offline" viewBox="0 0 48 50">
+      <rect x="6" y="8" width="36" height="38" rx="6" fill="url(#g-node-x)" stroke="#c6d0e2" stroke-width="1"/>
+      <rect x="12" y="2" width="16" height="10" rx="4" fill="#7785a2" stroke="#c6d0e2" stroke-width=".8"/>
+      <rect x="11" y="14" width="26" height="26" rx="5" fill="#343f5a" opacity=".45"/>
+      <path d="M14 33c2.5-5 7.5-7 10-7s7.5 2 10 7M17.5 36c2-3 4.5-4.5 6.5-4.5s4.5 1.5 6.5 4.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <path d="M15 17l18 20" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="24" cy="32" r="2.2" fill="#fff"/>
+    </symbol>
+  </svg>
+
+  <main class="viewport" aria-label="XXXX工厂 ESD 可视化监控看板">
+    <section class="stage" id="stage" aria-describedby="board-summary">
+      <div class="ambient ambient-a"></div>
+      <div class="ambient ambient-b"></div>
+
+      <header class="masthead">
+        <h1>XXXX工厂ESD可视化监控管理系统</h1>
+        <div class="summary" role="group" aria-label="设备状态汇总">
+          <span class="total" id="board-summary" title="117 个监测点；看板视野内显示 106 个，其余 11 个在当前画面之外">总计：<b id="total-count">117</b></span>
+          <div class="legend" id="legend" aria-label="状态图例"></div>
+        </div>
+      </header>
+
+      <div class="board" id="board" aria-live="off"></div>
+
+      <footer class="statusbar">
+        <span class="statusbar-left"><i class="pulse-dot"></i>ESD 在线监测</span>
+        <span class="statusbar-right"><span id="clock">08:35:12</span><span class="sep">|</span>数据刷新正常</span>
+      </footer>
+
+      <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+    </section>
+
+    <p class="rotate-hint">将手机横屏，可查看完整监控看板</p>
+  </main>
+
+  <noscript><p class="noscript">请启用 JavaScript 以显示 117 个 ESD 监测点。</p></noscript>
+  <script src="app.js"></script>
+</body>
+</html>
