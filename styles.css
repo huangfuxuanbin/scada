@@ -267,11 +267,11 @@ html, body {
 
 .monitor .monitor-id {
   display: block;
-  height: 14px;
-  font-size: 11px;
+  height: 13px;
+  font-size: 10px;
   font-weight: 700;
-  line-height: 14px;
-  letter-spacing: -.4px;
+  line-height: 13px;
+  letter-spacing: -.5px;
   color: #fbfdff;
   text-shadow: 0 1px 2px rgba(0, 5, 28, .95), 0 0 5px rgba(0, 6, 35, .8);
   white-space: nowrap;
@@ -289,13 +289,13 @@ html, body {
 
 .monitor .value {
   display: block;
-  height: 15px;
+  height: 14px;
   margin-top: -1px;
   font-family: var(--font-num);
-  font-size: 13px;
+  font-size: 11.5px;
   font-weight: 700;
-  line-height: 15px;
-  letter-spacing: -.3px;
+  line-height: 14px;
+  letter-spacing: -.4px;
   color: #f8fbff;
   text-shadow: 0 1px 2px rgba(0, 4, 24, .98), 0 0 5px rgba(0, 5, 30, .9);
   white-space: nowrap;
@@ -304,8 +304,8 @@ html, body {
 .monitor .value.is-text {
   padding-top: 1px;
   font-family: var(--font-ui);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 10px;
+  line-height: 13px;
   letter-spacing: -.4px;
 }
 
@@ -323,8 +323,8 @@ html, body {
   margin-top: 1px;
 }
 
-.monitor.is-top .value { margin-top: -2px; font-size: 12px; }
-.monitor.is-top .monitor-id { font-size: 10.5px; }
+.monitor.is-top .value { margin-top: -2px; font-size: 10.5px; }
+.monitor.is-top .monitor-id { font-size: 9.5px; }
 
 /* 末端人工工位后侧的 1006-1：位于工位之后，并被工位右缘轻微压住 */
 .monitor.is-rear { z-index: 2; }
