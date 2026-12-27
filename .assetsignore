@@ -1,0 +1,8 @@
+# 不上传到静态资源站的目录与文件
+uploads/
+supabase/
+src/
+*.md
+.gitignore
+.assetsignore
+wrangler.jsonc
