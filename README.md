@@ -33,8 +33,18 @@ python3 -m http.server 8080
 | --- | --- |
 | `index.html` | 看板结构与全部设备矢量图标 |
 | `styles.css` | 大屏视觉样式、节点样式与响应式适配 |
-| `app.js` | 117 个监测点数据、设备布局、悬浮详情与图例筛选 |
+| `app.js` | 数据加载、设备布局、悬浮详情与图例筛选 |
+| `config.js` | Supabase 连接配置（Project URL、anon / publishable key） |
+| `supabase/schema.sql` | Supabase 建表、只读策略与 117 个监测点的种子数据 |
 
 ## 数据说明
 
-当前为首版静态展示，监测点编号、状态和接地电阻数据写在 `app.js` 中，用于还原参考大屏；尚未接入实时 ESD 采集接口。`uploads/` 为参考截图目录，已加入 `.gitignore`，不会提交到仓库。
+监测点数据（编号、产线、点位、状态、接地电阻）存放在 Supabase 的 `esd_monitors` 表中，页面打开时通过 Data API 读取；接口地址和 anon / publishable key 填在 `config.js`。
+
+接入步骤：
+
+1. 在 Supabase 新建项目，打开 SQL Editor，执行 `supabase/schema.sql`（建表、开启公开只读策略、写入 117 个监测点）。
+2. 把项目的 Project URL 和 anon / publishable key 填入 `config.js`（不要填 service_role key）。
+3. 刷新页面，页脚右侧显示「数据来源：Supabase」即表示已改为实时读取。
+
+未配置 Supabase 或读取失败时，页面自动回退到 `app.js` 内置的演示数据，页脚显示「本地演示数据」，方便离线查看。`uploads/` 为参考截图目录，已加入 `.gitignore`，不会提交到仓库。
