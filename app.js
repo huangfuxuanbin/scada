@@ -67,7 +67,8 @@
     { x: 1262, type: 'aoi-yellow' },
     { x: 1348, type: 'aoi-grey' },
     { x: 1396, type: 'cabinet', w: 50, h: 65 },
-    // 与前一机柜保持间距的独立人工工位，带人形图识\n    { x: 1482, type: 'workstation' }
+    // 与前一机柜保持间距的独立人工工位，带人形图识
+    { x: 1482, type: 'workstation' }
   ];
 
   /*
