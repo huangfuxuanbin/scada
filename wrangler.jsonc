@@ -1,0 +1,11 @@
+{
+  // 纯静态看板 + 最小 Worker 入口：Worker 只负责把请求交给静态资源，业务逻辑全部在前端文件里。
+  "name": "scada-esd",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "run_worker_first": false
+  }
+}
