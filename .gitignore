@@ -1,0 +1,12 @@
+# Local reference captures / design inputs
+uploads/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# Local tooling
+node_modules/
