@@ -262,6 +262,9 @@
   const DATA_SLOTS = ['main', 'top', 'rear', 'extra'];
   const LINE_COUNT = FALLBACK_ROWS.length;
   const REFRESH_SECONDS = Math.max(5, Number(DATA_CONFIG.refreshSeconds) || 10);
+  // Monitors closer than this (in stage px) get their labels nudged away from each other.
+  const MIN_LABEL_GAP = 45;
+  const LABEL_NUDGE = 8;
   let lastSignature = '';
   let currentSource = 'fallback';
 
@@ -433,7 +436,18 @@
     const isTop = slot === 'top';
     const isRear = slot === 'rear';
     const topOffset = isRear ? 36 : isTop ? (rowIndex === 0 ? -8 : 1) : 121;
-    const button = make('button', `monitor${isTop ? ' is-top' : ''}${isRear ? ' is-rear' : ''}`);
+    // Neighbouring monitors that sit too close get their ID/value nudged apart so the text never touches.
+    const sameSlot = row.monitors.filter((m) => m[2] === slot).map((m) => m[1]).sort((a, b) => a - b);
+    const position = sameSlot.indexOf(x);
+    const leftGap = position > 0 ? x - sameSlot[position - 1] : Infinity;
+    const rightGap = position < sameSlot.length - 1 ? sameSlot[position + 1] - x : Infinity;
+    let nudge = 0;
+    if (leftGap < MIN_LABEL_GAP && rightGap < MIN_LABEL_GAP) nudge = position % 2 ? LABEL_NUDGE : -LABEL_NUDGE;
+    else if (rightGap < MIN_LABEL_GAP) nudge = -LABEL_NUDGE;
+    else if (leftGap < MIN_LABEL_GAP) nudge = LABEL_NUDGE;
+    const nudgeClass = nudge < 0 ? ' label-left' : nudge > 0 ? ' label-right' : '';
+
+    const button = make('button', `monitor${isTop ? ' is-top' : ''}${isRear ? ' is-rear' : ''}${nudgeClass}`);
     button.type = 'button';
     button.style.left = `${x}px`;
     button.style.top = `${rowTop + topOffset}px`;
