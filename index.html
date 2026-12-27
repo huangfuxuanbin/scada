@@ -283,8 +283,8 @@
       <rect x="68" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
       <rect x="78" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
       <rect x="88" y="38.5" width="6" height="4" rx="1" fill="#3be27b"/>
-      <rect x="65" y="50.5" width="38" height="5" rx="1.5" fill="#0b3f34" stroke="#36a56a"/>
-      <rect x="68" y="52" width="32" height="2" rx="1" fill="#38c99b"/>
+      <rect x="65" y="49" width="38" height="5" rx="1.5" fill="#0b3f34" stroke="#36a56a"/>
+      <rect x="68" y="50.5" width="32" height="2" rx="1" fill="#38c99b"/>
       <!-- 操作台面、腿部与踏板 -->
       <rect x="5" y="61" width="110" height="6" rx="2" fill="#46bf78" stroke="#1f8150" stroke-width="1.2"/>
       <rect x="12" y="67" width="6" height="20" fill="#6b8790" stroke="#3d5662"/>
@@ -351,7 +351,7 @@
 
       <footer class="statusbar">
         <span class="statusbar-left"><i class="pulse-dot"></i>ESD 在线监测</span>
-        <span class="statusbar-right"><span id="clock">08:35:12</span><span class="sep">|</span>数据刷新正常</span>
+        <span class="statusbar-right"><span id="clock">08:35:12</span><span class="sep">|</span><span id="data-source">数据刷新正常</span></span>
       </footer>
 
       <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
@@ -361,6 +361,7 @@
   </main>
 
   <noscript><p class="noscript">请启用 JavaScript 以显示 117 个 ESD 监测点。</p></noscript>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
